@@ -6,10 +6,59 @@
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="robots" content="noindex">
 <title>대화 캡처</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='11' fill='%231b5e9e'/%3E%3Cpath d='M24 11c-8 0-14.400 4.800-14.400 10.800 0 3.800 2.500 7 6.400 9l-1.200 4.500c-.2.600.5 1 1 .7l5.300-3.600c1 .1 1.900.2 2.900.2 8 0 14.400-4.800 14.400-10.800S32 11 24 11z' fill='%23fff'/%3E%3C/svg%3E">
 <style>
   html,body{height:100%;margin:0;background:#fff}
-  body{display:flex;align-items:center;justify-content:center;font-family:system-ui,-apple-system,"Noto Sans KR","Malgun Gothic",sans-serif;font-size:34px;font-weight:700;color:#1b5e9e}
+  body{display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;font-family:system-ui,-apple-system,"Noto Sans KR","Malgun Gothic",sans-serif}
+  a{display:flex;align-items:center;justify-content:center;width:100%;max-width:440px;min-height:128px;border-radius:28px;background:#1b5e9e;color:#fff;font-size:40px;font-weight:800;text-decoration:none;-webkit-tap-highlight-color:transparent}
+  a:active{background:#134a7d}
+  a:focus-visible{outline:5px solid #ffb300;outline-offset:4px}
 </style>
 </head>
-<body>준비 중입니다</body>
+<body>
+<a id="go" href="chat-capture.apk">설치하기</a>
+<script>
+(function () {
+  var ua = navigator.userAgent, page = location.origin + location.pathname;
+  var button = document.getElementById('go');
+
+  // 주소 끝에 시각을 붙여, 저장해 둔 옛 파일이 아니라 항상 최신 파일을 받는다.
+  function apk() { return new URL('chat-capture.apk', page).href + '?t=' + Date.now(); }
+  function download() { location.href = apk(); }
+
+  // 지정한 브라우저로 이 페이지를 연다. 이름을 비우면 폰의 기본 브라우저가 열린다.
+  function browser(name) {
+    location.href = 'intent://' + page.replace(/^https?:\/\//, '') + '#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;' +
+      (name ? 'package=' + name + ';' : '') + 'end';
+  }
+
+  function outside() {
+    if (/KAKAOTALK/i.test(ua)) {
+      left = false;
+      location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(page);
+      // 그래도 이 화면에 남아 있으면 Chrome, 삼성 인터넷 순서로 직접 연다. 한 번이라도 이 화면을 떠났으면 더 열지 않는다.
+      setTimeout(function () { if (!left) browser('com.android.chrome'); }, 2500);
+      setTimeout(function () { if (!left) browser('com.sec.android.app.sbrowser'); }, 5000);
+    } else browser('');
+  }
+
+  // 밖의 브라우저가 떠서 이 화면을 떠났는지. 늦게 뜨는 폰에서, 또는 나중에 돌아왔을 때 브라우저가 한 번 더 열리지 않게 한다.
+  var left = false;
+  function gone() { left = true; }
+  window.addEventListener('blur', gone);
+  window.addEventListener('pagehide', gone);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) gone(); });
+
+  // 카카오톡 등 앱 안의 간이 브라우저는 파일을 받지 못하므로 밖의 브라우저로 넘긴다.
+  var inApp = /Android/i.test(ua) && (/KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\//i.test(ua) || /; wv\)/.test(ua));
+  var start = inApp ? outside : download;
+
+  button.href = apk();
+  button.addEventListener('click', function (e) { e.preventDefault(); start(); });
+  // 브라우저를 다시 켜서 예전 탭이 되살아났을 때와 "뒤로"로 돌아왔을 때는 저절로 또 받지 않는다.
+  var nav = window.performance && performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+  if (!nav || nav.type !== 'back_forward') window.addEventListener('load', function () { setTimeout(start, 250); });
+})();
+</script>
+</body>
 </html>
